@@ -1,5 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getDatabase, get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+import { requireAdminLogin } from "./auth.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -13,6 +14,10 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase();
+
+// Nothing below runs until the manager has signed in (employees see a "no permission" message).
+await requireAdminLogin(app, { managerOnly: true });
+
 const markedRows = new Map();
 
 const toggleButton = document.getElementById('shopStatusBtn');
@@ -30,9 +35,6 @@ document.querySelector("#shopStatusBtn").addEventListener("click", function(){to
 document.querySelector("#closeDayBtn").addEventListener("click", loadClosingDay); 
 document.querySelector("#backBtn").addEventListener("click", backToOrders);
 document.querySelector("#clearPrevOrdersBtn").addEventListener("click", clearPreviousOrders);
-
-document.addEventListener("DOMContentLoaded", loadOrders);
-document.addEventListener("DOMContentLoaded", function(){toggleShopStatus(false);});
 
 function addAllOrdersToMap() {
     markedRows.clear();
@@ -621,5 +623,9 @@ function calculateDeltaTime(time1, time2) {
 
 document.getElementById('customer-orders-page').style.display = 'block';
 document.getElementById('close-day-page').style.display = 'none';
+
+// The page has already loaded by the time sign-in finishes, so run these directly.
+loadOrders();
+toggleShopStatus(false);
 
 setInterval(loadOrders, 2000);

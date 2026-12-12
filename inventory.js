@@ -1,5 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
         import { getDatabase, set, ref, get } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+        import { requireAdminLogin } from "./auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -11,16 +12,22 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
             appId: "1:948260428804:web:78f1ea2db14800c5b42951"
         };
 
-        document.addEventListener("DOMContentLoaded", loadInventory);
-        document.querySelector("#saveButton").addEventListener("click", saveData);
-        document.querySelector("#backToOrdersBtn").addEventListener("click", function(){window.location.href = 'shop.html';});
        
 
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase();
 
+        // Nothing below runs until the manager has signed in (employees see a "no permission" message).
+        await requireAdminLogin(app, { managerOnly: true });
+
+        document.querySelector("#saveButton").addEventListener("click", saveData);
+        document.querySelector("#backToOrdersBtn").addEventListener("click", function(){window.location.href = 'shop.html';});
+
         const inventoryRef = ref(db, "config/inventory");
+
+        // The page has already loaded by the time sign-in finishes, so run it directly.
+        loadInventory();
 
         function loadInventory() {
             get(inventoryRef).then((snapshot) => {
