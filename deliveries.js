@@ -1,5 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
         import { getDatabase, get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+        import { requireAdminLogin } from "./auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -13,6 +14,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase();
+
+        // Nothing below runs until a user (manager or employee) has signed in.
+        await requireAdminLogin(app);
+
         const markedRows = new Map();
 
         const ordersTable = document.querySelector("#ordersTable tbody");
@@ -21,7 +26,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 
         document.querySelector("#orderDeliveredBtn").addEventListener("click", orderDelivered);
 
-        document.addEventListener("DOMContentLoaded", loadOrders);
+        // The page has already loaded by the time sign-in finishes, so run it directly.
+        loadOrders();
 
         function orderDelivered() {            
             const userResponse = confirm("למחוק את כל ההזמנות המסומנות?");
