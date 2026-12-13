@@ -55,22 +55,27 @@ export function requireAdminLogin(app, { managerOnly = false } = {}) {
 
 const STYLE = `
 #admin-login {
-    position: fixed; inset: 0; z-index: 100000;
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100000;
     display: flex; align-items: center; justify-content: center;
     background: #f4f4f4; font-family: Arial, sans-serif; direction: rtl;
 }
+/* border-box: the padding is inside the width, so the box is never wider than the screen. */
 #admin-login form, #admin-login .message {
+    box-sizing: border-box; width: 320px; max-width: calc(100% - 24px);
     background: #fff; padding: 32px 28px; border-radius: 12px;
     box-shadow: 0 4px 20px rgba(0,0,0,0.12);
-    width: min(320px, 90vw); display: flex; flex-direction: column; gap: 14px; text-align: center;
+    display: flex; flex-direction: column; gap: 14px; text-align: center;
 }
+/* While the login or "no permission" screen is up, the page behind it is hidden. Otherwise a wide
+   table behind it (e.g. on deliveries.html) makes some phones shift the screen sideways. */
+html.admin-covered body > *:not(#admin-login) { display: none !important; }
 #admin-login h2 { margin: 0 0 6px; }
 #admin-login input {
     width: 100%; box-sizing: border-box;
     font-size: 18px; padding: 10px 12px; border: 1px solid #bbb; border-radius: 8px; text-align: center;
 }
 #admin-login button {
-    font-size: 18px; padding: 10px; border: none; border-radius: 8px;
+    font-size: 18px; padding: 10px; margin: 0; border: none; border-radius: 8px;
     background: #2e7d32; color: #fff; cursor: pointer;
 }
 #admin-login button:disabled { opacity: 0.6; cursor: default; }
@@ -99,6 +104,7 @@ function showLoginScreen(auth) {
     if (existing?.querySelector("form")) return;
     existing?.remove(); // e.g. the "no permission" screen, after signing out
     injectStyle();
+    document.documentElement.classList.add("admin-covered");
 
     const screen = document.createElement("div");
     screen.id = "admin-login";
@@ -141,12 +147,14 @@ function showError(message) {
 
 function hideLoginScreen() {
     document.getElementById("admin-login")?.remove();
+    document.documentElement.classList.remove("admin-covered");
 }
 
 // Covers the page for a signed-in user who is not allowed on it.
 function showNoPermission() {
     hideLoginScreen();
     injectStyle();
+    document.documentElement.classList.add("admin-covered");
     const screen = document.createElement("div");
     screen.id = "admin-login";
     screen.innerHTML = `<div class="message"><h2>אין לך הרשאה לדף הזה</h2></div>`;
