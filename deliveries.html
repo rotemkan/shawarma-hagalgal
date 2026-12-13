@@ -4,113 +4,535 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>הזמנות שווארמה</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
+        /* ===== Design tokens: night mode, colors from the logo (navy + gold) ===== */
+        :root {
+            color-scheme: dark;
+            --ink-0: #070912;
+            --ink-1: #0c1020;
+            --ink-2: #131830;
+            --ink-3: #1b2142;
+            --glass: rgba(20, 25, 48, 0.72);
+            --glass-strong: rgba(14, 18, 36, 0.86);
+            --line: rgba(255, 255, 255, 0.08);
+            --line-strong: rgba(255, 255, 255, 0.14);
+            --text: #eef0f7;
+            --muted: #98a0b8;
+            --gold-1: #f7dc9f;
+            --gold: #dcaa5e;
+            --gold-2: #a8712f;
+            --grad-gold: linear-gradient(135deg, #f7dc9f 0%, #dcaa5e 48%, #a8712f 100%);
+            --green: #34d987;
+            --grad-green: linear-gradient(135deg, #4be59a 0%, #16a862 100%);
+            --red: #ff6170;
+            --grad-red: linear-gradient(135deg, #ff7a86 0%, #d8344a 100%);
+            --orange: #ff9b4a;
+            --radius: 22px;
+            --shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            background: var(--ink-0);
+        }
+
         body {
-            font-family: 'Arial', sans-serif;
+            font-family: 'Rubik', 'Heebo', Arial, sans-serif;
             margin: 0;
+            padding: 0 0 120px;
+            min-height: 100vh;
+            direction: rtl;
+            color: var(--text);
+            background:
+                radial-gradient(1000px 520px at 88% -12%, rgba(220, 170, 94, 0.20), transparent 62%),
+                radial-gradient(820px 560px at -8% 108%, rgba(86, 104, 230, 0.16), transparent 60%),
+                radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px) 0 0 / 24px 24px,
+                var(--ink-0);
+            background-attachment: fixed;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        ::selection {
+            background: rgba(220, 170, 94, 0.35);
+        }
+
+        /* ===== Top bar ===== */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            height: 68px;
+            padding: 0 28px;
+            background: rgba(9, 12, 24, 0.72);
+            -webkit-backdrop-filter: blur(16px) saturate(140%);
+            backdrop-filter: blur(16px) saturate(140%);
+            border-bottom: 1px solid var(--line);
+        }
+
+        /* A thin gold line under the bar */
+        .app-header::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            left: 0;
+            bottom: -1px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(220, 170, 94, 0.7), transparent);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+
+        .brand-mark {
+            display: grid;
+            place-items: center;
+            width: 40px;
+            height: 40px;
+            font-size: 22px;
+            font-weight: 800;
+            color: #1a1206;
+            background: var(--grad-gold);
+            border-radius: 12px;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25) inset, 0 6px 22px rgba(220, 170, 94, 0.45);
+        }
+
+        .brand-sep {
+            width: 1px;
+            height: 22px;
+            overflow: hidden;
+            color: transparent;
+            background: var(--line-strong);
+        }
+
+        .brand-page {
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        /* The logout button (added by auth.js) sits on the left of the top bar. */
+        body > #admin-logout-bar {
+            position: fixed;
+            top: 15px;
+            left: 22px;
+            z-index: 60;
             padding: 0;
-            background-color: #f9f9f9;
-            color: #333;
-            direction: rtl; /* Set RTL direction */
         }
 
+        html body #admin-logout-bar #admin-logout {
+            height: 38px;
+            padding: 0 18px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line-strong);
+            border-radius: 999px;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        html body #admin-logout-bar #admin-logout:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(220, 170, 94, 0.6);
+        }
+
+        /* ===== Main card ===== */
         .container {
-            max-width: 800px;
-            margin: 40px auto;
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            max-width: 1360px;
+            margin: 30px auto 0;
+            padding: 28px;
+            background: var(--glass);
+            -webkit-backdrop-filter: blur(18px);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
         }
 
-        h2 {
-            margin-top: 0;
-            font-size: 28px;
-            color: #444;
-            text-align: center;
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .container h1,
+        .container h2 {
+            margin: 0;
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+            background: linear-gradient(180deg, #ffffff 30%, var(--gold-1) 130%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .page-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px 20px;
+            margin-bottom: 22px;
+        }
+
+        /* ===== Buttons ===== */
+        button,
+        .btn {
+            font-family: inherit;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 46px;
+            margin: 0;
+            padding: 0 22px;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line-strong);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.2s, background-color 0.2s, border-color 0.2s, filter 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            background-color: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.24);
+        }
+
+        .btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .btn:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: 3px;
+        }
+
+        .btn-success {
+            color: #04140b;
+            background: var(--grad-green);
+            border-color: transparent;
+            box-shadow: 0 8px 24px rgba(52, 217, 135, 0.28);
+        }
+
+        .btn-danger {
+            color: #fff;
+            background: var(--grad-red);
+            border-color: transparent;
+            box-shadow: 0 8px 24px rgba(255, 97, 112, 0.26);
+        }
+
+        .btn-success:hover,
+        .btn-danger:hover {
+            border-color: transparent;
+            filter: brightness(1.08);
+        }
+
+        .btn-dark {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        /* ===== Tables ===== */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            background: rgba(7, 9, 18, 0.45);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            -webkit-overflow-scrolling: touch;
         }
 
         table {
             width: 100%;
+            margin: 0;
             border-collapse: collapse;
-            margin: 20px 0;
         }
 
-        th, td {
-            text-align: right; /* Align text to the right */
-            padding: 12px;
-            border-bottom: 1px solid #ddd;
-        }
-        
-        .black-header th {
-            background-color: black;
-            color: white;
+        th,
+        td {
+            padding: 14px 12px;
+            text-align: center;
+            vertical-align: middle;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
 
         th {
-            background-color: #16ac16;
-            color: #fff;
-            text-transform: uppercase;
-            font-size: 14px;
-        }
-
-        tr:hover {
-            background-color: #f1f1f1;
-        }
-
-        tr.marked {
-            background-color: #d4edda !important;
+            font-size: 12.5px;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            color: var(--gold-1);
+            background: rgba(255, 255, 255, 0.035);
+            border-bottom: 1px solid var(--line-strong);
         }
 
         td {
-            font-size: 14px;
-            color: #555;
+            font-size: 14.5px;
+            line-height: 1.45;
+            color: var(--text);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.055);
         }
 
-        button {
-            padding: 10px 15px;
-            font-size: 16px;
-            color: #fff;
-            background-color: #007bff;
-            border: none;
-            border-radius: 5px;
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr {
             cursor: pointer;
-            margin-left: 10px; /* Adjust for RTL layout */
-            transition: background-color 0.3s;
+            transition: background-color 0.15s;
         }
 
-        button:hover {
-            background-color: #0056b3;
+        tbody tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.022);
         }
 
-        button:last-child {
-            margin-left: 0; /* Adjust for RTL layout */
+        tbody tr:hover {
+            background: rgba(220, 170, 94, 0.08);
         }
 
+        /* Dish comments: the page colors them red; a lighter red reads better on dark. */
+        td span[style*="color: red"] {
+            color: #ff8a94 !important;
+        }
+
+        /* ===== Floating dock (bottom-left) ===== */
         .floating-buttons {
             position: fixed;
-            bottom: 20px;
-            left: 20px; /* Adjust for RTL layout */
-            z-index: 1000;
+            bottom: 22px;
+            left: 22px;
+            z-index: 40;
+        }
+
+        .fab-bar {
             display: flex;
+            gap: 8px;
+            padding: 8px;
+            background: var(--glass-strong);
+            -webkit-backdrop-filter: blur(18px) saturate(150%);
+            backdrop-filter: blur(18px) saturate(150%);
+            border: 1px solid var(--line-strong);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
         }
 
-        .floating-buttons button {
-            margin-left: 10px; /* Adjust for RTL layout */
-        }
+        /* ===== Phones and small tablets ===== */
+        @media (max-width: 700px) {
+            body {
+                padding-bottom: 104px;
+            }
 
-        @media (max-width: 600px) {
+            .app-header {
+                height: 60px;
+                padding: 0 14px;
+            }
+
+            .brand {
+                gap: 9px;
+                font-size: 17px;
+            }
+
+            .brand-mark {
+                width: 34px;
+                height: 34px;
+                font-size: 18px;
+                border-radius: 10px;
+            }
+
+            body > #admin-logout-bar {
+                top: 12px;
+                left: 12px;
+            }
+
+            html body #admin-logout-bar #admin-logout {
+                height: 36px;
+                padding: 0 14px;
+            }
+
             .container {
-                padding: 15px;
+                margin: 14px 10px 0;
+                padding: 18px 14px;
+                border-radius: 18px;
             }
 
-            table {
-                font-size: 12px;
+            .container h1,
+            .container h2 {
+                font-size: 26px;
             }
 
-            button {
+            .floating-buttons {
+                right: 10px;
+                left: 10px;
+                bottom: 10px;
+            }
+
+            .fab-bar .btn {
+                flex: 1 1 0;
+                min-width: 0;
+                padding: 0 10px;
                 font-size: 14px;
-                margin-bottom: 10px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+        /* ===== Sign-in screen (built by auth.js; "html body" makes these win over its own style) ===== */
+        html body #admin-login {
+            font-family: 'Rubik', 'Heebo', Arial, sans-serif;
+            background:
+                radial-gradient(800px 480px at 80% 0%, rgba(220, 170, 94, 0.24), transparent 60%),
+                radial-gradient(700px 480px at 10% 100%, rgba(86, 104, 230, 0.2), transparent 60%),
+                var(--ink-0);
+        }
+
+        html body #admin-login form,
+        html body #admin-login .message {
+            width: 360px;
+            padding: 36px 30px 30px;
+            color: var(--text);
+            background: var(--glass);
+            -webkit-backdrop-filter: blur(18px);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--line-strong);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+
+        html body #admin-login form::before {
+            content: "ה";
+            display: grid;
+            place-items: center;
+            width: 58px;
+            height: 58px;
+            margin: 0 auto 4px;
+            font-size: 30px;
+            font-weight: 800;
+            color: #1a1206;
+            background: var(--grad-gold);
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(220, 170, 94, 0.45);
+        }
+
+        html body #admin-login h2 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        html body #admin-login input {
+            height: 50px;
+            font-family: inherit;
+            font-size: 17px;
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--line-strong);
+            border-radius: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        html body #admin-login input::placeholder {
+            color: var(--muted);
+        }
+
+        html body #admin-login input:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 4px rgba(220, 170, 94, 0.2);
+        }
+
+        html body #admin-login button {
+            height: 50px;
+            font-family: inherit;
+            font-size: 17px;
+            font-weight: 700;
+            color: #1a1206;
+            background: var(--grad-gold);
+            border-radius: 14px;
+            box-shadow: 0 10px 26px rgba(220, 170, 94, 0.35);
+        }
+
+        html body #admin-login .error {
+            color: #ff8a94;
+        }
+
+        html body #admin-login #admin-logout {
+            height: 42px;
+            padding: 0 18px;
+            font-family: inherit;
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--line-strong);
+            border-radius: 999px;
+            box-shadow: none;
+        }
+
+        /* ===== Deliveries page ===== */
+        #ordersTable td:nth-child(1) {
+            font-weight: 600;
+        }
+
+        #ordersTable td:nth-child(2) {
+            white-space: nowrap;
+            overflow-wrap: normal;
+            direction: ltr;
+        }
+
+        /* The address is what the courier needs most. */
+        #ordersTable td:nth-child(7) {
+            font-weight: 600;
+            color: var(--gold-1);
+        }
+
+        #ordersTable td:nth-child(9) {
+            font-weight: 700;
+        }
+
+        /* Marked row (clicked once) */
+        #ordersTable tr.marked {
+            background: rgba(52, 217, 135, 0.16) !important;
+        }
+
+        #ordersTable tr.marked td:first-child {
+            box-shadow: inset -4px 0 0 var(--green);
+        }
+
+        @media (max-width: 700px) {
+            .page-head .btn {
+                width: 100%;
+            }
+
+            #ordersTable {
+                min-width: 860px;
             }
         }
     </style>
@@ -118,28 +540,42 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <body>
 
+    <header class="app-header">
+        <div class="brand">
+            <span class="brand-mark">ה</span>
+            <span>הגלגל</span>
+            <span class="brand-sep">|</span>
+            <span class="brand-page">משלוחים</span>
+        </div>
+    </header>
+
     <div id="deliveries-page" class="container">
-        <h2>משלוחים</h2>
-        <button id="orderDeliveredBtn" type="button">ההזמנה שולמה ונמסרה</button>
-        <table id="ordersTable">
-            <thead>
-                <tr>
-                    <th>שם</th>
-                    <th>טלפון</th>
-                    <th>שווארמה</th>
-                    <th>תוספות</th>
-                    <th>מטוגנים</th>
-                    <th>שתייה</th>
-                    <th>כתובת למשלוח</th>
-                    <th>הערות למנה</th>
-                    <th>מחיר</th>
-                    <th>שיטת תשלום</th>
-                </tr>
-            </thead>
-            <tbody>
-                <!-- Orders will be displayed here -->
-            </tbody>
-        </table>
+        <div class="page-head">
+            <h2>משלוחים</h2>
+            <button id="orderDeliveredBtn" type="button" class="btn btn-success">ההזמנה שולמה ונמסרה</button>
+        </div>
+
+        <div class="table-wrap">
+            <table id="ordersTable">
+                <thead>
+                    <tr>
+                        <th>שם</th>
+                        <th>טלפון</th>
+                        <th>שווארמה</th>
+                        <th>תוספות</th>
+                        <th>מטוגנים</th>
+                        <th>שתייה</th>
+                        <th>כתובת למשלוח</th>
+                        <th>הערות למנה</th>
+                        <th>מחיר</th>
+                        <th>שיטת תשלום</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Orders will be displayed here -->
+                </tbody>
+            </table>
+        </div>
 
         <div style="text-align: center;">
         </div>
