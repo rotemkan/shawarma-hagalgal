@@ -4,7 +4,7 @@ import { get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 
 // Must be spelled exactly like the option values in the customer site (hagalgal.html).
 const TOPPINGS = ["חומוס", "טחינה", "עמבה", "עגבניה ומלפפון", "מלפפון חמוץ", "כרוב לבן", "כרוב סגול במיונז",
-    "בצל סומק", "פטרוזיליה", "לימון כבוש", "חריף", "חריף מאוד"];
+    "בצל סומק", "פטרוזיליה", "חריף", "חריף מאוד"];
 
 export async function setupToppings(db) {
     const box = document.getElementById("toppings"), message = document.getElementById("toppingsMessage");
