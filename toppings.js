@@ -3,10 +3,10 @@
 import { get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
 // Must be spelled exactly like the option values in the customer site (hagalgal.html).
-const TOPPINGS = ["חומוס", "טחינה", "עמבה", "עגבניה ומלפפון", "מלפפון חמוץ", "כרוב לבן", "כרוב סגול במיונז",
+export const TOPPINGS = ["חומוס", "טחינה", "עמבה", "עגבניה ומלפפון", "מלפפון חמוץ", "כרוב לבן", "כרוב סגול במיונז",
     "בצל סומק", "פטרוזיליה", "חריף", "חריף מאוד", "לימון כבוש"];
 // Not always sold: "אין" until it is switched on (saved as false), and then hidden from customers completely.
-const SOMETIMES = ["לימון כבוש"];
+export const SOMETIMES = ["לימון כבוש"];
 
 export async function setupToppings(db) {
     const box = document.getElementById("toppings"), message = document.getElementById("toppingsMessage");
