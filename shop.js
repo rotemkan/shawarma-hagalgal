@@ -3,6 +3,7 @@ import { getDatabase, get, ref, set } from "https://www.gstatic.com/firebasejs/1
 import { requireAdminLogin } from "./auth.js";
 import { esc } from "./safe.js";
 import { setupMeatButton } from "./meat.js";
+import { toppingsHtml } from "./order-toppings.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -247,8 +248,10 @@ function getCurrentTime() {
 let rcm = new RotatingColorMarker();
 function loadOrders() {
     let activeOrdersCount = 0;
-    get(ordersRef)
-        .then(snapshot => {
+    // The salads marked "אין" are only for the wording. If they do not load, the orders still show.
+    Promise.all([get(ordersRef), get(ref(db, "config/toppingsOut")).catch(() => null)])
+        .then(([snapshot, outSnapshot]) => {
+            const saladsOut = Object.entries((outSnapshot && outSnapshot.val()) || {}).filter(([, isOut]) => isOut === true).map(([name]) => name);
             if (snapshot.exists()) {
                 ordersTable.innerHTML = "";
                 const data = snapshot.val();
@@ -302,7 +305,7 @@ function loadOrders() {
                         <td>${esc(order.name)}</td>
                         <td>${esc(order.phone)}</td>
                         <td>${esc(order.wrapping)}</td>
-                        <td><span style="font-weight: bold;">${esc((order.options || []).join(", "))}</td>
+                        <td>${toppingsHtml(order.options, saladsOut)}</td>
                         <td>${esc(order.additions)}</td>
                         <td>${esc(order.drinks)}</td>
                         <td>${esc(order.address)}</td>
