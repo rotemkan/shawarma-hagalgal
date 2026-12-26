@@ -565,6 +565,21 @@
             transition: border-color 0.2s, box-shadow 0.2s;
         }
 
+        .toppings-group { grid-template-columns: 1fr; }
+        .toppings-hint { margin: 0 4px 4px; font-size: 14px; color: var(--muted); }
+        .toppings { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+        .topping {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            min-height: 54px; padding: 0 14px; font: 600 15px 'Rubik', Arial, sans-serif; text-align: start; cursor: pointer;
+            color: var(--text); background: rgba(52, 217, 135, 0.1); border: 1px solid rgba(52, 217, 135, 0.5); border-radius: 14px;
+        }
+        .topping b { color: var(--green); }
+        .topping.is-out { background: rgba(255, 97, 112, 0.12); border-color: rgba(255, 97, 112, 0.6); }
+        .topping.is-out span { text-decoration: line-through; color: var(--muted); }
+        .topping.is-out b { color: #ff8a94; }
+        .topping:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        .toppings-message { min-height: 20px; margin: 4px; color: #ff8a94; }
+        .form-group input::placeholder { font-size: 13px; font-weight: 500; }
         .form-group input:focus {
             outline: none;
             border-color: var(--gold);
@@ -600,6 +615,13 @@
     <div class="container narrow">
         <h1>ניהול מלאי</h1>
         <form id="inventoryForm">
+            <fieldset class="inv-group toppings-group">
+                <legend>סלטים ורטבים</legend>
+                <p class="toppings-hint">לחיצה מחליפה בין יש לאין ונשמרת מיד. מה שאין לא מופיע ללקוח.</p>
+                <div id="toppings" class="toppings"></div>
+                <p id="toppingsMessage" class="toppings-message" role="alert"></p>
+                <button type="button" id="toppingsAll" class="btn" hidden>יש הכול</button>
+            </fieldset>
             <fieldset class="inv-group">
                 <legend>לחם</legend>
                 <div class="form-group">
@@ -609,6 +631,17 @@
                 <div class="form-group">
                     <label for="input1">לאפות:</label>
                     <input type="number" min="0" id="lafa" size="10" required>
+                </div>
+            </fieldset>
+            <fieldset class="inv-group">
+                <legend>טורטיות וחמגשיות</legend>
+                <div class="form-group">
+                    <label for="tortilla">טורטיות (זוגות):</label>
+                    <input type="number" min="0" id="tortilla" size="10" placeholder="ללא הגבלה">
+                </div>
+                <div class="form-group">
+                    <label for="tray">חמגשיות:</label>
+                    <input type="number" min="0" id="tray" size="10" placeholder="ללא הגבלה">
                 </div>
             </fieldset>
             <fieldset class="inv-group">

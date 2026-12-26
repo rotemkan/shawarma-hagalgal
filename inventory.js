@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
         import { getDatabase, set, ref, get } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
         import { requireAdminLogin } from "./auth.js";
+        import { setupToppings } from "./toppings.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -28,6 +29,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 
         // The page has already loaded by the time sign-in finishes, so run it directly.
         loadInventory();
+        setupToppings(db);
 
         function loadInventory() {
             get(inventoryRef).then((snapshot) => {
@@ -46,6 +48,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
                     const schweppes = inventory.schweppes;
 
 
+                    // Optional: empty means it is not counted and never sells out
+                    document.getElementById('tortilla').value = inventory.tortilla ?? "";
+                    document.getElementById('tray').value = inventory.tray ?? "";
                     document.getElementById('pita').value = pita;
                     document.getElementById('lafa').value = lafa;
                     document.getElementById('potato').value = potato;
@@ -92,7 +97,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
                 sprite: sprite
             }; 
 
-            set(ref(db, "config/inventory"), inventory);
+            for (const key of ["tortilla", "tray"]) {
+                const value = parseInt(document.getElementById(key).value, 10);
+                if (!Number.isNaN(value)) inventory[key] = value;
+            }
+
+            const button = document.getElementById("saveButton");
+            set(ref(db, "config/inventory"), inventory)
+                .then(() => { button.textContent = "נשמר ✓"; })
+                .catch((error) => { console.error("Error saving inventory:", error); button.textContent = "השמירה נכשלה, נסה שוב"; })
+                .finally(() => setTimeout(() => { button.textContent = "שמור"; }, 2500));
 
             // set(ref(inventoryRef), inventory);
              
