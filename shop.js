@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getDatabase, get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 import { requireAdminLogin } from "./auth.js";
+import { esc } from "./safe.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -19,6 +20,8 @@ const db = getDatabase();
 await requireAdminLogin(app, { managerOnly: true });
 
 const markedRows = new Map();
+// The orders on screen, exactly as they came from the database (id -> order).
+let currentOrders = new Map();
 
 const toggleButton = document.getElementById('shopStatusBtn');
 const configRef = ref(db, "config/");
@@ -36,32 +39,10 @@ document.querySelector("#closeDayBtn").addEventListener("click", loadClosingDay)
 document.querySelector("#backBtn").addEventListener("click", backToOrders);
 document.querySelector("#clearPrevOrdersBtn").addEventListener("click", clearPreviousOrders);
 
+// Marks every order on screen. Uses the real orders, not the table text, so nothing (like the order time) is lost.
 function addAllOrdersToMap() {
     markedRows.clear();
-    const tableRows = document.querySelectorAll("#ordersTable tbody tr"); // Select all rows in the tbody
-
-    tableRows.forEach((row, index) => {
-        const id = row.dataset.id;
-        const cells = row.querySelectorAll("td"); // Get all cells in the current row
-
-        const optionsString = cells[2]?.textContent || ""; // Get the options as a string
-        const options = optionsString.split(",").map(option => option.trim()); // Split and trim whitespace
-
-        const order = {
-            name: cells[0]?.textContent || "",
-            phone: cells[1]?.textContent || "",
-            wrapping : cells[2]?.textContent || "",
-            options: options,
-            additions: cells[4]?.textContent || "",
-            drinks: cells[5]?.textContent || "",
-            address: cells[6]?.textContent || "",
-            dishComments: cells[7]?.textContent || "",
-            price: parseInt(cells[8]?.textContent || "0", 0),    // Price
-            paymentMethod: cells[9]?.textContent || ""
-        };
-        markedRows.set(id, [order, "markedDummy"]);
-        console.log(`Order ${index + 1}:`, order);
-    });
+    currentOrders.forEach((order, id) => markedRows.set(id, [order, "markedDummy"]));
 }
 
 function closeDay(){
@@ -153,7 +134,7 @@ function sendToDeliveries() {
             shouldUpdateAddress = false;
         }
         // Trim the response to a maximum of 35 characters
-        address = address.trim(); // Remove extra spaces
+        address = (address || "").trim(); // Remove extra spaces (null when the prompt was cancelled)
         if (address.length > 35) {
             address = address.substring(0, 35); // Keep only the first 35 characters
         }
@@ -270,6 +251,7 @@ function loadOrders() {
             if (snapshot.exists()) {
                 ordersTable.innerHTML = "";
                 const data = snapshot.val();
+                currentOrders = new Map(Object.entries(data));
                 var ordersToUpdateInInventory = [];
                 Object.entries(data).forEach(([id, order]) => {
                     activeOrdersCount++;
@@ -316,16 +298,16 @@ function loadOrders() {
                     if (markedRows.has(id)) row.classList.add(markedRows.get(id)[1]);
 
                     row.innerHTML = `
-                        <td>${order.name}</td>
-                        <td>${order.phone}</td>
-                        <td>${order.wrapping}</td>
-                        <td><span style="font-weight: bold;">${order.options.join(", ")}</td>
-                        <td>${order.additions}</td>
-                        <td>${order.drinks}</td>
-                        <td>${order.address}</td>
-                        <td><span style="color: red;font-weight: bold;">${order.dishComments}</span></td>
-                        <td>${order.price || "N/A"}</td>
-                        <td>${order.paymentMethod}</td>
+                        <td>${esc(order.name)}</td>
+                        <td>${esc(order.phone)}</td>
+                        <td>${esc(order.wrapping)}</td>
+                        <td><span style="font-weight: bold;">${esc((order.options || []).join(", "))}</td>
+                        <td>${esc(order.additions)}</td>
+                        <td>${esc(order.drinks)}</td>
+                        <td>${esc(order.address)}</td>
+                        <td><span style="color: red;font-weight: bold;">${esc(order.dishComments)}</span></td>
+                        <td>${esc(order.price || "N/A")}</td>
+                        <td>${esc(order.paymentMethod)}</td>
                     `;
                     ordersTable.appendChild(row);
                 });
@@ -334,6 +316,7 @@ function loadOrders() {
 
                 }
             } else {
+                currentOrders = new Map();
                 ordersTable.innerHTML = "";
             }
             document.getElementById('activeOrdersCount').textContent = activeOrdersCount; 
@@ -355,6 +338,7 @@ function loadClosingDay() {
                 previousOrdersTable.innerHTML = "";
                 const data = snapshot.val();
                 let OverallIncome = 0;
+                let timedOrders = 0;
                 let shippingSet = new Set();
                 Object.entries(data).forEach(([id, order]) => {
                     const row = document.createElement("tr");
@@ -365,20 +349,23 @@ function loadClosingDay() {
 
                     const {deltaTimeInSeconds, formattedDeltaTime} = calculateDeltaTime(order.handledTime, order.orderTime);
                     numberOfOrders ++;
-                    overallHandlingSeconds += deltaTimeInSeconds
+                    if (deltaTimeInSeconds !== null) {
+                        overallHandlingSeconds += deltaTimeInSeconds;
+                        timedOrders++;
+                    }
                     row.innerHTML = `
-                        <td>${order.name}</td>
-                        <td>${order.phone}</td>
-                        <td>${order.wrapping}</td>
-                        <td>${order.options.join(", ")}</td>
-                        <td>${order.additions}</td>
-                        <td>${order.drinks}</td>
-                        <td>${order.address}</td>
-                        <td>${order.dishComments}</td>
-                        <td>${order.price || "N/A"}</td>
-                        <td>${order.paymentMethod}</td>
-                        <td>${order.orderTime}</td>
-                        <td>${order.handledTime}</td>
+                        <td>${esc(order.name)}</td>
+                        <td>${esc(order.phone)}</td>
+                        <td>${esc(order.wrapping)}</td>
+                        <td>${esc((order.options || []).join(", "))}</td>
+                        <td>${esc(order.additions)}</td>
+                        <td>${esc(order.drinks)}</td>
+                        <td>${esc(order.address)}</td>
+                        <td>${esc(order.dishComments)}</td>
+                        <td>${esc(order.price || "N/A")}</td>
+                        <td>${esc(order.paymentMethod)}</td>
+                        <td>${esc(order.orderTime)}</td>
+                        <td>${esc(order.handledTime)}</td>
                         <td>${formattedDeltaTime}</td>
 
                     `;
@@ -394,7 +381,7 @@ function loadClosingDay() {
                     return `${averageMinutes}:${String(averageSeconds).padStart(2, '0')}`;
                 };
 
-                const averageOrderHandlingTimeInSeconds = calculateAverageHandlingTime(overallHandlingSeconds,numberOfOrders);
+                const averageOrderHandlingTimeInSeconds = timedOrders ? calculateAverageHandlingTime(overallHandlingSeconds, timedOrders) : "0:00";
                 const shippingPrice = 5;
                 const totalShippingIncome = (shippingPrice * shippingSet.size)
                 document.getElementById('orderCount').textContent = numberOfOrders;
@@ -468,6 +455,8 @@ document.getElementById("exportToExcelBtn").addEventListener("click", () => {
 });
 
 function calculateDeltaTime(time1, time2) {
+    // Orders saved by an older version may have no order time: show them, just without a duration.
+    if (!time1 || !time2) return { deltaTimeInSeconds: null, formattedDeltaTime: "" };
     // Convert HH:MM:SS to total seconds
     const timeToSeconds = (time) => {
         const [hours, minutes, seconds] = time.split(':').map(Number);

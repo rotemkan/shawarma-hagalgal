@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
         import { getDatabase, get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
         import { requireAdminLogin } from "./auth.js";
+        import { esc } from "./safe.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -94,16 +95,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
                             if (markedRows.has(id)) row.classList.add("marked");
 
                             row.innerHTML = `
-                                <td>${order.name}</td>
-                                <td>${order.phone}</td>
-                                <td>${order.wrapping}</td>
-                                <td>${order.options.join(", ")}</td>
-                                <td>${order.additions}</td>
-                                <td>${order.drinks}</td>
-                                <td>${order.address}</td>
-                                <td><span style="color: red;font-weight: bold;">${order.dishComments}</span></td>
-                                <td>${order.price || "N/A"}</td>
-                                <td>${order.paymentMethod}</td>
+                                <td>${esc(order.name)}</td>
+                                <td>${esc(order.phone)}</td>
+                                <td>${esc(order.wrapping)}</td>
+                                <td>${esc((order.options || []).join(", "))}</td>
+                                <td>${esc(order.additions)}</td>
+                                <td>${esc(order.drinks)}</td>
+                                <td>${esc(order.address)}</td>
+                                <td><span style="color: red;font-weight: bold;">${esc(order.dishComments)}</span></td>
+                                <td>${esc(order.price || "N/A")}</td>
+                                <td>${esc(order.paymentMethod)}</td>
                             `;
                             ordersTable.appendChild(row);
                         });
