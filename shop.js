@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import { getDatabase, get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 import { requireAdminLogin } from "./auth.js";
 import { esc } from "./safe.js";
+import { setupMeatButton } from "./meat.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -480,134 +481,46 @@ function calculateDeltaTime(time1, time2) {
     };
 }
 
-    function updateCount(count, deleted){
-        if(deleted){
-            return ++count;
-        }
-        if(count > 0){
-            --count;
-        }
-        return count;
+// Which stock line each order value uses up. "tortilla" and "tray" are optional:
+// while they are not filled in on the stock page they are not counted.
+const STOCK_OF = {
+    drinks: { "קולה": "coke", "זירו": "zero", "פיוזטי": "fuzeTea", "ענבים": "grape", "מים": "water", "ספרייט": "sprite", "תות בננה": "schweppes" },
+    wrapping: { "בפיתה": "pita", "בלאפה": "lafa", "טורטיות": "tortilla", "חמגשית": "tray" },
+    additions: { "ציפס": "fries", "פוטטוס": "potato" }
+};
+const SHORTAGE_KEYS = ["pita", "lafa", "tortilla", "tray", "potato", "fries", "coke", "zero", "grape", "fuzeTea", "sprite", "schweppes"];
+
+async function updateInventory(orders, deleted) {
+    let inventory;
+    try {
+        inventory = (await get(ref(db, "config/inventory"))).val();
+    } catch (error) {
+        console.error("Error loading inventory:", error);
+    }
+    // Without the current stock there is nothing safe to show or save (saving would zero everything).
+    const tag = document.getElementById('inventoryTag');
+    if (!inventory) {
+        tag.textContent = "לא ידוע";
+        tag.style.color = "orange";
+        return;
     }
 
-    async function updateInventory(orders, deleted) {
-        const inventoryRef = ref(db, "config/inventory");
+    const short = SHORTAGE_KEYS.some((key) => inventory[key] === 0);
+    tag.textContent = short ? "קיימים חוסרים" : "תקין";
+    tag.style.color = short ? "red" : "green";
 
-        var pita = 0;
-        var lafa = 0;
-        var potato = 0;
-        var fries = 0;
-        var coke = 0;
-        var zero = 0;
-        var grape = 0;
-        var water = 0;
-        var fuzeTea = 0;
-        var sprite = 0;
-        var schweppes = 0;
-
-
-        try {
-            const snapshot = await get(inventoryRef);
-            if (snapshot.exists()) {
-                const inventory = snapshot.val();
-                pita = inventory.pita;
-                lafa = inventory.lafa;
-                potato = inventory.potato;
-                fries = inventory.fries;
-                coke = inventory.coke;
-                zero = inventory.zero;
-                grape = inventory.grape;
-                water = inventory.water;
-                fuzeTea = inventory.fuzeTea;
-                sprite = inventory.sprite;
-                schweppes = inventory.schweppes;
-            } else {
-                console.log("No inventory data available");
+    if (orders.length > 0) {
+        orders.forEach((order) => {
+            for (const [field, keys] of Object.entries(STOCK_OF)) {
+                const key = keys[(order[field] || [])[0]];
+                if (key && typeof inventory[key] === "number") {
+                    inventory[key] = Math.max(0, inventory[key] + (deleted ? 1 : -1));
+                }
             }
-        } catch (error) {
-            console.error("Error loading shop status:", error);
-        }
-
-        if(pita ===0 || lafa === 0 || potato === 0 || fries === 0 || coke === 0 || grape === 0 || fuzeTea === 0 || sprite === 0 || schweppes === 0){
-            document.getElementById('inventoryTag').textContent = "קיימים חוסרים"; 
-            document.getElementById('inventoryTag').style.color = "red";
-        }
-        else{
-            document.getElementById('inventoryTag').textContent = "תקין"; 
-            document.getElementById('inventoryTag').style.color = "green";
-        }
-
-        if(orders.length > 0){
-            orders.forEach(order => {
-
-            switch (order.drinks[0]){
-                case "קולה":
-                    coke = updateCount(coke, deleted);
-                    break;
-                case "זירו":
-                    zero = updateCount(zero, deleted);
-                    break;
-                case "פיוזטי":
-                    fuzeTea = updateCount(fuzeTea, deleted);
-                    break;
-                case "ענבים":
-                    grape = updateCount(grape, deleted);
-                    break;
-                 case "מים":
-                    water = updateCount(water, deleted);
-                    break;
-                case "ספרייט":
-                    sprite = updateCount(sprite, deleted);
-                    break;
-                case "תות בננה":
-                    schweppes = updateCount(schweppes, deleted);
-                    break;
-                default:
-                    break;
-                
-            }
-
-            switch (order.wrapping[0]){
-                case "בפיתה":
-                    pita = updateCount(pita, deleted);
-                    break;
-                case "בלאפה":
-                    lafa = updateCount(lafa, deleted);
-                    break;
-                default:
-                    break;
-                
-            }
-
-            switch (order.additions[0]){
-                case "ציפס":
-                    fries = updateCount(fries, deleted);
-                    break;
-                case "פוטטוס":
-                    potato = updateCount(potato, deleted);
-                    break;
-                default:
-                    break;
-                
-            }
-        
         });
-            const newInventory = {
-                lafa: lafa,
-                pita: pita,
-                coke: coke,
-                fries: fries,
-                potato: potato,
-                zero: zero,
-                grape: grape,
-                water: water,
-                fuzeTea: fuzeTea,
-                sprite: sprite,
-                schweppes: schweppes
-            }; 
-            set(ref(db, "config/inventory"), newInventory);
-        }
+        set(ref(db, "config/inventory"), inventory);
     }
+}
 
 
 document.getElementById('customer-orders-page').style.display = 'block';
@@ -616,5 +529,6 @@ document.getElementById('close-day-page').style.display = 'none';
 // The page has already loaded by the time sign-in finishes, so run these directly.
 loadOrders();
 toggleShopStatus(false);
+setupMeatButton(db);
 
 setInterval(loadOrders, 2000);

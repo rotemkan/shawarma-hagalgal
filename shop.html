@@ -748,6 +748,27 @@
                 min-width: 0;
             }
         }
+
+        /* ===== Today's meat ===== */
+        .meat-btn { color: var(--gold-1); border-color: rgba(220, 170, 94, 0.6); border-radius: 999px; }
+        .meat-dialog {
+            width: min(440px, calc(100% - 24px)); padding: 24px 20px; color: var(--text); direction: rtl;
+            background: #131830; border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow);
+        }
+        .meat-dialog::backdrop { background: rgba(3, 5, 12, 0.75); }
+        .meat-dialog h3 { margin: 0 0 16px; font-size: 24px; }
+        .meat-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .meat-choices .btn { height: 54px; padding: 0 8px; }
+        .meat-choices [aria-pressed="true"] { color: #1a1206; background: var(--gold); border-color: var(--gold); }
+        .meat-prices { display: grid; gap: 8px; margin: 18px 0 0; }
+        .meat-prices label { display: flex; align-items: center; justify-content: space-between; font-weight: 500; }
+        .meat-prices input {
+            width: 110px; height: 46px; font: 600 18px 'Rubik', Arial, sans-serif; text-align: center; color: var(--text);
+            background: rgba(7, 9, 18, 0.6); border: 1px solid var(--line-strong); border-radius: 12px;
+        }
+        .meat-message { min-height: 24px; margin: 10px 0; color: #ff8a94; }
+        .meat-actions { display: flex; gap: 8px; }
+        .meat-actions .btn-success { flex: 1; }
     </style>
 </head>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -768,6 +789,7 @@
             <div class="stats">
                 <p class="stat"><strong>הזמנות פעילות:</strong> <span id="activeOrdersCount">0</span></p>
                 <p class="stat"><strong>מלאי:</strong> <span id="inventoryTag"></span></p>
+                <button id="meatBtn" type="button" class="btn meat-btn">הבשר היום: ...</button>
             </div>
         </div>
 
@@ -857,6 +879,17 @@
             <button id="backBtn" type="button" class="btn btn-dark">חזור</button>
         </div>
     </div>
+
+    <dialog id="meatDialog" class="meat-dialog" aria-labelledby="meatTitle">
+        <h3 id="meatTitle">מה על הגלגל היום?</h3>
+        <div id="meatChoices" class="meat-choices"></div>
+        <div id="meatPrices" class="meat-prices"></div>
+        <p id="meatMessage" class="meat-message" role="alert"></p>
+        <div class="meat-actions">
+            <button id="meatSave" type="button" class="btn btn-success">שמירה ועדכון האתר</button>
+            <button id="meatCancel" type="button" class="btn">ביטול</button>
+        </div>
+    </dialog>
 
     <script type="module" src="shop.js"></script>
 </body>

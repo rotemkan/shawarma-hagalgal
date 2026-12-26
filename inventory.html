@@ -565,6 +565,7 @@
             transition: border-color 0.2s, box-shadow 0.2s;
         }
 
+        .form-group input::placeholder { font-size: 13px; font-weight: 500; }
         .form-group input:focus {
             outline: none;
             border-color: var(--gold);
@@ -609,6 +610,17 @@
                 <div class="form-group">
                     <label for="input1">לאפות:</label>
                     <input type="number" min="0" id="lafa" size="10" required>
+                </div>
+            </fieldset>
+            <fieldset class="inv-group">
+                <legend>טורטיות וחמגשיות</legend>
+                <div class="form-group">
+                    <label for="tortilla">טורטיות (זוגות):</label>
+                    <input type="number" min="0" id="tortilla" size="10" placeholder="ללא הגבלה">
+                </div>
+                <div class="form-group">
+                    <label for="tray">חמגשיות:</label>
+                    <input type="number" min="0" id="tray" size="10" placeholder="ללא הגבלה">
                 </div>
             </fieldset>
             <fieldset class="inv-group">

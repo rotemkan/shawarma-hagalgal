@@ -46,6 +46,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
                     const schweppes = inventory.schweppes;
 
 
+                    // Optional: empty means it is not counted and never sells out
+                    document.getElementById('tortilla').value = inventory.tortilla ?? "";
+                    document.getElementById('tray').value = inventory.tray ?? "";
                     document.getElementById('pita').value = pita;
                     document.getElementById('lafa').value = lafa;
                     document.getElementById('potato').value = potato;
@@ -92,7 +95,16 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
                 sprite: sprite
             }; 
 
-            set(ref(db, "config/inventory"), inventory);
+            for (const key of ["tortilla", "tray"]) {
+                const value = parseInt(document.getElementById(key).value, 10);
+                if (!Number.isNaN(value)) inventory[key] = value;
+            }
+
+            const button = document.getElementById("saveButton");
+            set(ref(db, "config/inventory"), inventory)
+                .then(() => { button.textContent = "נשמר ✓"; })
+                .catch((error) => { console.error("Error saving inventory:", error); button.textContent = "השמירה נכשלה, נסה שוב"; })
+                .finally(() => setTimeout(() => { button.textContent = "שמור"; }, 2500));
 
             // set(ref(inventoryRef), inventory);
              
