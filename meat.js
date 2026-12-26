@@ -4,11 +4,11 @@ import { get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 
 const MEATS = [["entrecote", "אנטריקוט"], ["veal", "עגל"], ["pargit", "פרגית"]];
 const DISHES = [["pita", "פיתה"], ["lafa", "לאפה"], ["tortilla", "זוג טורטיות"], ["tray", "חמגשית"]];
-// Used until prices are saved for that meat. null = the manager has to fill it in.
+// Used until prices are saved for that meat.
 const DEFAULT_PRICES = {
     entrecote: { pita: 44, lafa: 54, tortilla: 35, tray: 49 },
     veal: { pita: 39, lafa: 49, tortilla: 35, tray: 47 },
-    pargit: { pita: null, lafa: null, tortilla: null, tray: null }
+    pargit: { pita: 39, lafa: 49, tortilla: 35, tray: 47 }
 };
 
 export function setupMeatButton(db) {

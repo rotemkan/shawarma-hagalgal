@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
         import { getDatabase, set, ref, get } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
         import { requireAdminLogin } from "./auth.js";
+        import { setupToppings } from "./toppings.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -28,6 +29,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 
         // The page has already loaded by the time sign-in finishes, so run it directly.
         loadInventory();
+        setupToppings(db);
 
         function loadInventory() {
             get(inventoryRef).then((snapshot) => {
