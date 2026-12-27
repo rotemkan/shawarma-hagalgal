@@ -4,6 +4,7 @@ import { requireAdminLogin } from "./auth.js";
 import { esc } from "./safe.js";
 import { setupMeatButton } from "./meat.js";
 import { toppingsHtml } from "./order-toppings.js";
+import { showPrepCount } from "./prep-count.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -324,10 +325,12 @@ function loadOrders() {
                 ordersTable.innerHTML = "";
             }
             document.getElementById('activeOrdersCount').textContent = activeOrdersCount; 
+            showPrepCount([...currentOrders.values()]);
             updateInventory([],false);
         })
         .catch(error => {
             console.error("Error loading orders:", error);
+            showPrepCount(null);
             ordersTable.innerHTML = '<tr><td colspan="5">שגיאה בטעינת ההזמנות</td></tr>';
         });
 }
