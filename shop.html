@@ -749,6 +749,20 @@
             }
         }
 
+        /* ===== To prepare now ===== */
+        .prep {
+            display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px; margin: 0 0 18px; padding: 14px 18px;
+            background: rgba(220, 170, 94, 0.08); border: 1px solid rgba(220, 170, 94, 0.45); border-radius: 18px;
+        }
+        .prep h3 { margin: 0; font-size: 18px; color: var(--gold-1); }
+        .prep-count, .prep-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+        .prep-count { gap: 10px 24px; }
+        .prep-item { display: inline-flex; align-items: center; gap: 7px; font-size: 16px; color: var(--muted); }
+        .prep-item b { font-size: 20px; color: var(--text); }
+        .prep-additions .prep-item { padding: 6px 16px; font-size: 20px; font-weight: 700; color: #1a1206; background: var(--gold); border-radius: 12px; }
+        .prep-additions .prep-item b { font-size: 30px; line-height: 1; color: #1a1206; }
+        .prep-item.is-zero { opacity: 0.45; }
+
         /* ===== Order toppings ===== */
         #ordersTable .top-no { color: #ff8a94; }
         #ordersTable .top-hot { color: #ffb347; }
@@ -797,6 +811,11 @@
                 <button id="meatBtn" type="button" class="btn meat-btn">הבשר היום: ...</button>
             </div>
         </div>
+
+        <section class="prep" aria-label="להכנה עכשיו">
+            <h3>להכנה עכשיו</h3>
+            <div id="prepCount" class="prep-count"></div>
+        </section>
 
         <div class="toolbar">
             <button id="clearDbBtn" type="button" class="btn btn-dark">נקה הזמנות</button>
