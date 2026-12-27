@@ -5,7 +5,7 @@ import { esc } from "./safe.js";
 import { setupMeatButton } from "./meat.js";
 import { toppingsHtml } from "./order-toppings.js";
 import { showPrepCount } from "./prep-count.js";
-import { groupOrders, orderCells } from "./order-rows.js";
+import { groupOrders, orderRows } from "./order-rows.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -269,27 +269,28 @@ function loadOrders() {
                 // One row (and one "active order") per customer order, however many items it has
                 const groups = groupOrders(Object.entries(data));
                 activeOrdersCount = groups.length;
-                groups.forEach((group) => {
-                    const row = document.createElement("tr");
+                groups.forEach((group, index) => {
+                    const rows = orderRows(group, (order) => toppingsHtml(order.options, saladsOut));   // a strip per dish
                     const { ids, records } = group;
                     const markOf = () => markedRows.get(ids.find((id) => markedRows.has(id)))?.[1];
                     const mark = (color) => ids.forEach((id, i) => markedRows.set(id, [records[i], color]));
                     const unmark = () => ids.forEach((id) => markedRows.delete(id));
 
-                    row.addEventListener("click", function () {
+                    const toggle = () => {
                         const color = markOf();
                         if (color) {
                             rcm.preserveColor(color);
-                            row.classList.remove(color);
+                            rows.forEach((row) => row.classList.remove(color));
                             unmark();
                         } else {
-                            mark(rcm.getColor());
-                            row.classList.add(rcm.getColor());
+                            const next = rcm.getColor();
+                            mark(next);
+                            rows.forEach((row) => row.classList.add(next));
                             rcm.nextColor();
                         }
-                    });
+                    };
 
-                    row.addEventListener("dblclick", function () {
+                    const finish = () => {
                         const color = markOf();
                         if (color) {
                             rcm.preserveColor(color);
@@ -303,17 +304,21 @@ function loadOrders() {
                         });
 
                         loadOrders();
-                    });
+                    };
 
                     // An item that arrived a moment after its order was marked belongs to the same row: mark it too
                     const color = markOf();
                     if (color) {
                         mark(color);
-                        row.classList.add(color);
+                        rows.forEach((row) => row.classList.add(color));
                     }
 
-                    row.innerHTML = orderCells(group, (order) => toppingsHtml(order.options, saladsOut));
-                    ordersTable.appendChild(row);
+                    rows.forEach((row) => {
+                        row.classList.toggle("order-alt", index % 2 === 1);
+                        row.addEventListener("click", toggle);
+                        row.addEventListener("dblclick", finish);
+                        ordersTable.appendChild(row);
+                    });
                 });
                 if(ordersToUpdateInInventory.length > 0){
                     updateInventory(ordersToUpdateInInventory, false);

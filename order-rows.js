@@ -19,45 +19,66 @@ export function groupOrders(entries) {
 
 const times = (n) => (n > 1 ? ` <b class="times" dir="ltr">×${n}</b>` : "");
 
-// ["ציפס", "ציפס", "פוטטוס"] -> "ציפס ×2, פוטטוס"
-function counted(records, field) {
+// ["ציפס", "ציפס", "פוטטוס"] -> "ציפס ×2", "פוטטוס"
+function counted(values) {
     const counts = new Map();
-    records.forEach((r) => (r[field] || []).filter(Boolean).forEach((v) => counts.set(v, (counts.get(v) || 0) + 1)));
+    values.forEach((v) => counts.set(v, (counts.get(v) || 0) + 1));
     return [...counts].map(([v, n]) => `<span class="nowrap">${esc(v)}${times(n)}</span>`).join("<br>");
 }
 
-const unique = (records, field) => [...new Set(records.map((r) => (r[field] || "").trim()).filter(Boolean))];
+const unique = (records, field) => [...new Set(records.map((r) => (r[field] || "").trim()).filter(Boolean))].map(esc).join("<br>");
+const text = (value) => (value || "").trim();
 
-// toppings(record) -> safe HTML for the toppings of one dish
-export function orderCells({ records }, toppings) {
-    // Identical dishes (same toppings, same comment) become one line with ×2
-    const dishes = new Map();
-    records.filter((r) => first(r.wrapping)).forEach((r) => {
-        const key = JSON.stringify([first(r.wrapping), [...(r.options || [])].sort(), (r.dishComments || "").trim()]);
-        if (!dishes.has(key)) dishes.set(key, { record: r, n: 0 });
-        dishes.get(key).n++;
-    });
-    const lines = [...dishes.values()].map(({ record, n }) => ({
-        name: esc(first(record.wrapping)) + times(n), toppings: toppings(record), comment: esc((record.dishComments || "").trim())
+// Every dish gets its own fries and drink next to it. What was ordered separately goes to the dish that has the fewest,
+// so 2 pitas + 2 fries = one each, and 1 pita + 2 fries = "ציפס ×2".
+function toLines(records) {
+    const items = (r, field) => (r[field] || []).filter(Boolean);
+    const lines = records.filter((r) => first(r.wrapping)).map((r) => ({
+        record: r, n: 1, dish: first(r.wrapping), additions: items(r, "additions"), drinks: items(r, "drinks"), comment: text(r.dishComments)
     }));
+    const loose = records.filter((r) => !first(r.wrapping));
+    if (!lines.length) lines.push({ record: null, n: 1, dish: "", additions: [], drinks: [], comment: "" });
+    for (const field of ["additions", "drinks"]) {
+        loose.flatMap((r) => items(r, field)).forEach((v) =>
+            lines.reduce((least, line) => (line[field].length < least[field].length ? line : least))[field].push(v));
+    }
+    const notes = loose.map((r) => text(r.dishComments)).filter(Boolean);
+    if (notes.length) lines[0].comment = [lines[0].comment, ...notes].filter(Boolean).join(", ");
 
-    const dishCells = lines.length === 0 ? "<td></td><td></td>"
-        : lines.length === 1 ? `<td>${lines[0].name}</td><td>${lines[0].toppings}</td>`
-        : `<td colspan="2" class="dishes">${lines.map((l) => `<div class="dish"><span>${l.name}</span><span>${l.toppings}${l.comment ? `<br><b class="dish-note">${l.comment}</b>` : ""}</span></div>`).join("")}</td>`;
-    // Several dishes: each comment sits next to its own dish, so nobody has to guess which one it is about
-    const comments = (lines.length === 1 ? [lines[0].comment] : [])
-        .concat(unique(records.filter((r) => !first(r.wrapping)), "dishComments").map(esc)).filter(Boolean).join("<br>");
+    // Dishes that are the same in everything (toppings, fries, drink and comment) become one line with ×2
+    const same = new Map();
+    lines.forEach((line) => {
+        const key = JSON.stringify([line.dish, line.record ? [...(line.record.options || [])].sort() : [], [...line.additions].sort(), [...line.drinks].sort(), line.comment]);
+        const twin = same.get(key);
+        if (!twin) { same.set(key, line); return; }
+        twin.n++;
+        twin.additions.push(...line.additions);
+        twin.drinks.push(...line.drinks);
+    });
+    return [...same.values()];
+}
+
+// toppings(record) -> safe HTML for the toppings of one dish.
+// Returns the table rows of one customer order: a strip per dish, with the customer details spanning all of them.
+export function orderRows({ records }, toppings) {
+    const lines = toLines(records);
+    const dishes = records.filter((r) => first(r.wrapping)).length;
     const price = records.reduce((sum, r) => sum + (Number(r.price) || 0), 0);
-
-    return `
-        <td>${esc(records[0].name)}</td>
-        <td>${esc(records[0].phone)}</td>
-        ${dishCells}
-        <td>${counted(records, "additions")}</td>
-        <td>${counted(records, "drinks")}</td>
-        <td>${unique(records, "address").map(esc).join("<br>")}</td>
-        <td><span style="color: red;font-weight: bold;">${comments}</span></td>
-        <td>${price || "N/A"}</td>
-        <td>${unique(records, "paymentMethod").map(esc).join("<br>")}</td>
-    `;
+    const span = lines.length > 1 ? ` rowspan="${lines.length}"` : "";
+    return lines.map((line, i) => {
+        const row = document.createElement("tr");
+        row.className = i ? "order-more" : "order-first";
+        row.innerHTML = (i ? "" : `
+            <td class="c-name"${span}>${esc(records[0].name)}${dishes > 1 ? `<span class="dish-count">${dishes} מנות</span>` : ""}</td>
+            <td class="c-phone"${span}>${esc(records[0].phone)}</td>`) + `
+            <td class="c-dish">${esc(line.dish)}${times(line.n)}</td>
+            <td>${line.record ? toppings(line.record) : ""}</td>
+            <td>${counted(line.additions)}</td>
+            <td>${counted(line.drinks)}</td>` + (i ? "" : `
+            <td class="c-address"${span}>${unique(records, "address")}</td>`) + `
+            <td><span style="color: red;font-weight: bold;">${esc(line.comment)}</span></td>` + (i ? "" : `
+            <td class="c-price"${span}>${price || "N/A"}</td>
+            <td${span}>${unique(records, "paymentMethod")}</td>`);
+        return row;
+    });
 }
