@@ -581,7 +581,7 @@
         }
 
         #ordersTable th:nth-child(9),
-        #ordersTable td:nth-child(9) {
+        #ordersTable td:nth-last-child(2) {
             width: 70px;
         }
 
@@ -589,7 +589,7 @@
             font-weight: 600;
         }
 
-        #ordersTable td:nth-child(9) {
+        #ordersTable td:nth-last-child(2) {
             font-weight: 700;
             color: var(--gold-1);
         }
@@ -748,6 +748,15 @@
                 min-width: 0;
             }
         }
+
+        /* ===== One row per customer order ===== */
+        #ordersTable .times { color: var(--gold-1); font-size: 1.15em; }
+        #ordersTable .nowrap { white-space: nowrap; }
+        #ordersTable .times { display: inline-block; }
+        #ordersTable .dish-note { color: #ff8a94; }
+        #ordersTable .dishes { padding: 0; }
+        #ordersTable .dish { display: grid; grid-template-columns: minmax(84px, 1fr) minmax(130px, 1.5fr); align-items: center; gap: 10px; padding: 8px 10px; }
+        #ordersTable .dish + .dish { border-top: 1px dashed var(--line-strong); }
 
         /* ===== To prepare now ===== */
         .prep {

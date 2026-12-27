@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
         import { getDatabase, get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
         import { requireAdminLogin } from "./auth.js";
         import { esc } from "./safe.js";
+        import { groupOrders, orderCells } from "./order-rows.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -67,45 +68,29 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
                     if (snapshot.exists()) {
                         ordersTable.innerHTML = "";
                         const data = snapshot.val();
-                        Object.entries(data).forEach(([id, order]) => {
+                        // One row per customer order, however many items it has
+                        groupOrders(Object.entries(data)).forEach((group) => {
+                            const { ids, records } = group;
                             const row = document.createElement("tr");
-                            row.dataset.id = id;
-                            
+                            const isMarked = () => ids.some((id) => markedRows.has(id));
+                            const mark = () => ids.forEach((id, i) => markedRows.set(id, records[i]));
+
                             row.addEventListener("click", function () {
-                                if (markedRows.has(id)) {
-                                    markedRows.delete(id);
+                                if (isMarked()) {
+                                    ids.forEach((id) => markedRows.delete(id));
                                     row.classList.remove("marked");
                                 } else {
-                                    markedRows.set(id, order);
+                                    mark();
                                     row.classList.add("marked");
                                 }
                             });
 
-                            // row.addEventListener("dblclick", function () {
-                            //     if (markedRows.has(id)) {
-                            //         markedRows.delete(id);
-                            //     }
+                            if (isMarked()) {
+                                mark();
+                                row.classList.add("marked");
+                            }
 
-                            //     set(ref(db, `Deliveries/${id}`), null);
-                            //     set(ref(db, `PreviousOrders/${id}`), order);
-                                
-                            //     loadOrders();;
-                            // });
-
-                            if (markedRows.has(id)) row.classList.add("marked");
-
-                            row.innerHTML = `
-                                <td>${esc(order.name)}</td>
-                                <td>${esc(order.phone)}</td>
-                                <td>${esc(order.wrapping)}</td>
-                                <td>${esc((order.options || []).join(", "))}</td>
-                                <td>${esc(order.additions)}</td>
-                                <td>${esc(order.drinks)}</td>
-                                <td>${esc(order.address)}</td>
-                                <td><span style="color: red;font-weight: bold;">${esc(order.dishComments)}</span></td>
-                                <td>${esc(order.price || "N/A")}</td>
-                                <td>${esc(order.paymentMethod)}</td>
-                            `;
+                            row.innerHTML = orderCells(group, (order) => esc((order.options || []).join(", ")));
                             ordersTable.appendChild(row);
                         });
                     } else {

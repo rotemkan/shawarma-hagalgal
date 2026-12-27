@@ -5,6 +5,7 @@ import { esc } from "./safe.js";
 import { setupMeatButton } from "./meat.js";
 import { toppingsHtml } from "./order-toppings.js";
 import { showPrepCount } from "./prep-count.js";
+import { groupOrders, orderCells } from "./order-rows.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -259,61 +260,59 @@ function loadOrders() {
                 currentOrders = new Map(Object.entries(data));
                 var ordersToUpdateInInventory = [];
                 Object.entries(data).forEach(([id, order]) => {
-                    activeOrdersCount++;
-                    const row = document.createElement("tr");
-                    row.dataset.id = id;
-
                     if(!order.inventoryUpdated){
                         ordersToUpdateInInventory.push(order);
                         order.inventoryUpdated = true;
                         set(ref(db, `Orders/${id}`), order)
                     }
+                });
+                // One row (and one "active order") per customer order, however many items it has
+                const groups = groupOrders(Object.entries(data));
+                activeOrdersCount = groups.length;
+                groups.forEach((group) => {
+                    const row = document.createElement("tr");
+                    const { ids, records } = group;
+                    const markOf = () => markedRows.get(ids.find((id) => markedRows.has(id)))?.[1];
+                    const mark = (color) => ids.forEach((id, i) => markedRows.set(id, [records[i], color]));
+                    const unmark = () => ids.forEach((id) => markedRows.delete(id));
 
                     row.addEventListener("click", function () {
-                        if (markedRows.has(id)) {
-                            rcm.preserveColor(markedRows.get(id)[1]);
-                            row.classList.remove(markedRows.get(id)[1]);
-                            markedRows.delete(id);
-
+                        const color = markOf();
+                        if (color) {
+                            rcm.preserveColor(color);
+                            row.classList.remove(color);
+                            unmark();
                         } else {
-                            markedRows.set(id, [order,rcm.getColor()]);
+                            mark(rcm.getColor());
                             row.classList.add(rcm.getColor());
                             rcm.nextColor();
-
                         }
                     });
 
                     row.addEventListener("dblclick", function () {
-                        if (markedRows.has(id)) {
-                            rcm.preserveColor(markedRows.get(id)[1]);
-                            markedRows.delete(id);
+                        const color = markOf();
+                        if (color) {
+                            rcm.preserveColor(color);
+                            unmark();
                         }
-                        order.handledTime = getCurrentTime();
-                        set(ref(db, `Orders/${id}`), null);
-                        if(order.address.trim() !== ''){
-                            set(ref(db, `Deliveries/${id}`), order);
-                        }
-                        else{
-                            set(ref(db, `PreviousOrders/${id}`), order);
-                        }
-                        
-                        loadOrders();;
+                        const target = records.some((order) => (order.address || "").trim() !== "") ? "Deliveries" : "PreviousOrders";
+                        ids.forEach((id, i) => {
+                            records[i].handledTime = getCurrentTime();
+                            set(ref(db, `Orders/${id}`), null);
+                            set(ref(db, `${target}/${id}`), records[i]);
+                        });
+
+                        loadOrders();
                     });
 
-                    if (markedRows.has(id)) row.classList.add(markedRows.get(id)[1]);
+                    // An item that arrived a moment after its order was marked belongs to the same row: mark it too
+                    const color = markOf();
+                    if (color) {
+                        mark(color);
+                        row.classList.add(color);
+                    }
 
-                    row.innerHTML = `
-                        <td>${esc(order.name)}</td>
-                        <td>${esc(order.phone)}</td>
-                        <td>${esc(order.wrapping)}</td>
-                        <td>${toppingsHtml(order.options, saladsOut)}</td>
-                        <td>${esc(order.additions)}</td>
-                        <td>${esc(order.drinks)}</td>
-                        <td>${esc(order.address)}</td>
-                        <td><span style="color: red;font-weight: bold;">${esc(order.dishComments)}</span></td>
-                        <td>${esc(order.price || "N/A")}</td>
-                        <td>${esc(order.paymentMethod)}</td>
-                    `;
+                    row.innerHTML = orderCells(group, (order) => toppingsHtml(order.options, saladsOut));
                     ordersTable.appendChild(row);
                 });
                 if(ordersToUpdateInInventory.length > 0){
@@ -354,12 +353,7 @@ function loadClosingDay() {
                         shippingSet.add(shippingItemString);
                     }
 
-                    const {deltaTimeInSeconds, formattedDeltaTime} = calculateDeltaTime(order.handledTime, order.orderTime);
-                    numberOfOrders ++;
-                    if (deltaTimeInSeconds !== null) {
-                        overallHandlingSeconds += deltaTimeInSeconds;
-                        timedOrders++;
-                    }
+                    const { formattedDeltaTime } = calculateDeltaTime(order.handledTime, order.orderTime);
                     row.innerHTML = `
                         <td>${esc(order.name)}</td>
                         <td>${esc(order.phone)}</td>
@@ -378,6 +372,16 @@ function loadClosingDay() {
                     `;
                     OverallIncome += order.price;
                     previousOrdersTable.appendChild(row);
+                });
+
+                // Counted per customer order, like on the orders screen. The rows (and the Excel) stay per item.
+                groupOrders(Object.entries(data)).forEach(({ records }) => {
+                    numberOfOrders++;
+                    const { deltaTimeInSeconds } = calculateDeltaTime(records[0].handledTime, records[0].orderTime);
+                    if (deltaTimeInSeconds !== null) {
+                        overallHandlingSeconds += deltaTimeInSeconds;
+                        timedOrders++;
+                    }
                 });
 
                 const calculateAverageHandlingTime = (overallHandlingSeconds, numberOfOrders) => {
