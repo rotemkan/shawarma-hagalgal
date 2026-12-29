@@ -965,17 +965,16 @@
     <dialog id="spitDialog" class="meat-dialog" aria-labelledby="spitTitle">
         <h3 id="spitTitle">כמה בשר יש על הגלגל?</h3>
         <div class="meat-prices">
-            <label class="spit-kg">משקל הבשר עכשיו, לפני צלייה (ק״ג)<input type="number" name="kg" min="0.5" max="200" step="0.1" inputmode="decimal"></label>
+            <label class="spit-kg">משקל הגלגל (ק״ג)<input type="number" name="kg" min="0.5" max="200" step="0.1" inputmode="decimal"></label>
         </div>
         <p id="spitPreview" class="spit-preview"></p>
         <details class="spit-more">
-            <summary>כמה בשר נכנס למנה (גרם, אחרי צלייה)</summary>
+            <summary>כמה בשר מהגלגל הולך על מנה (גרם, כולל פחת)</summary>
             <div class="meat-prices">
                 <label>פיתה<input type="number" name="pita" inputmode="numeric"></label>
                 <label>לאפה<input type="number" name="lafa" inputmode="numeric"></label>
                 <label>זוג טורטיות<input type="number" name="tortilla" inputmode="numeric"></label>
                 <label>חמגשית<input type="number" name="tray" inputmode="numeric"></label>
-                <label>כמה נשאר אחרי צלייה (%)<input type="number" name="yield" inputmode="numeric"></label>
             </div>
         </details>
         <p id="spitMessage" class="meat-message" role="alert"></p>

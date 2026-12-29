@@ -4,9 +4,9 @@
 import { get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
 const DISHES = [["pita", "בפיתה", "פיתה"], ["lafa", "בלאפה", "לאפה"], ["tortilla", "טורטיות", "זוג טורטיות"], ["tray", "חמגשית", "חמגשית"]];
-// Cooked meat in a dish (grams), and how much of the raw weight ends up in dishes (percent). A starting point, changed in the dialog.
-const DEFAULT_GRAMS = { pita: 130, lafa: 180, tortilla: 110, tray: 200 };
-const DEFAULT_YIELD = 70;
+// Raw meat that each dish takes off the spit (grams, cooking loss and waste included), changed in the dialog.
+// Fitted to the closing files of Nov-Dec 2026: a spit of about 17 kg per evening.
+const DEFAULT_GRAMS = { pita: 300, lafa: 420, tortilla: 260, tray: 460 };
 const STALE = 14 * 60 * 60 * 1000;   // yesterday's weight says nothing about today
 const PLACES = ["Orders", "Deliveries", "PreviousOrders"];
 
@@ -17,11 +17,11 @@ const newSince = (spit) => ([id]) => id > (spit.since || "") || !!(spit.waiting 
 export function estimate(spit, entries) {
     const sold = countDishes(entries.filter(newSince(spit)).map(([, order]) => order));
     const grams = { ...DEFAULT_GRAMS, ...spit.grams };
-    const total = spit.kg * 1000 * (spit.yield || DEFAULT_YIELD) / 100;
+    const total = spit.kg * 1000;
     const used = DISHES.reduce((sum, [key]) => sum + (sold[key] + ((spit.cleared || {})[key] || 0)) * grams[key], 0);
     const left = Math.max(0, total - used), pitas = Math.floor(left / grams.pita), share = left / total;
-    // The numbers are estimates, so on a big spit the warning comes earlier
-    const level = pitas <= 4 || share <= 0.05 ? "stop" : pitas <= 10 || share <= 0.15 ? "low" : "ok";
+    // Evenings differ from each other, so the warnings come early
+    const level = pitas <= 5 || share <= 0.08 ? "stop" : pitas <= 12 || share <= 0.2 ? "low" : "ok";
     return { left, pitas, share, level };
 }
 
@@ -75,7 +75,7 @@ export function setupSpit(db) {
     }
 
     function preview() {
-        const pitas = Math.floor(number("kg") * 10 * number("yield") / number("pita"));
+        const pitas = Math.floor(number("kg") * 1000 / number("pita"));
         $("spitPreview").textContent = pitas > 0 && Number.isFinite(pitas) ? `מספיק בערך ל־${pitas} פיתות` : "";
     }
 
@@ -83,7 +83,7 @@ export function setupSpit(db) {
         if (confirm(spit.out ? "להחזיר את המנות עם הבשר לאתר?" : "נגמר הבשר? הלקוחות לא יוכלו להזמין פיתה, לאפה, טורטיות וחמגשית.")) setOut(!spit.out);
     });
     $("spitEdit").addEventListener("click", () => {
-        const values = { ...DEFAULT_GRAMS, ...spit.grams, yield: spit.yield || DEFAULT_YIELD, kg: "" };
+        const values = { ...DEFAULT_GRAMS, ...spit.grams, kg: "" };
         Object.entries(values).forEach(([name, value]) => { dialog.querySelector(`[name="${name}"]`).value = value; });
         message.textContent = "";
         preview();
@@ -92,18 +92,17 @@ export function setupSpit(db) {
     dialog.addEventListener("input", () => { message.textContent = ""; preview(); });
     $("spitCancel").addEventListener("click", () => dialog.close());
     $("spitSave").addEventListener("click", async () => {
-        const kg = number("kg"), percent = number("yield");
+        const kg = number("kg");
         if (!(kg > 0 && kg <= 200)) { message.textContent = "צריך לכתוב כמה קילו בשר יש"; return; }
         const bad = DISHES.find(([key]) => !(number(key) >= 10 && number(key) <= 1000));
         if (bad) { message.textContent = "חסרה כמות בשר ל" + bad[2]; return; }
-        if (!(percent >= 20 && percent <= 100)) { message.textContent = "האחוז צריך להיות בין 20 ל־100"; return; }
         $("spitSave").disabled = true;
         try {
             // From here on: every new order, and the ones still waiting to be cut
             const [waiting, ...done] = await loadOrders();
             const ids = [waiting, ...done].flat().map(([id]) => id);
             await set(spitRef, {
-                kg, yield: percent, grams: Object.fromEntries(DISHES.map(([key]) => [key, number(key)])), setAt: Date.now(), out: false,
+                kg, grams: Object.fromEntries(DISHES.map(([key]) => [key, number(key)])), setAt: Date.now(), out: false,
                 since: ids.reduce((max, id) => (id > max ? id : max), ""), waiting: Object.fromEntries(waiting.map(([id]) => [id, true]))
             });
             dialog.close();
