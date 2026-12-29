@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
         import { getDatabase, get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
         import { requireAdminLogin } from "./auth.js";
         import { esc } from "./safe.js";
+        import { groupOrders, orderRows, safeOrders } from "./order-rows.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -66,47 +67,34 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
                 .then(snapshot => {
                     if (snapshot.exists()) {
                         ordersTable.innerHTML = "";
-                        const data = snapshot.val();
-                        Object.entries(data).forEach(([id, order]) => {
-                            const row = document.createElement("tr");
-                            row.dataset.id = id;
-                            
-                            row.addEventListener("click", function () {
-                                if (markedRows.has(id)) {
-                                    markedRows.delete(id);
-                                    row.classList.remove("marked");
+                        const data = safeOrders(snapshot.val());
+                        // One row per customer order, however many items it has
+                        groupOrders(Object.entries(data)).forEach((group, index) => {
+                            const { ids, records } = group;
+                            const rows = orderRows(group, (order) => esc((order.options || []).join(", ")));   // a strip per dish
+                            const isMarked = () => ids.some((id) => markedRows.has(id));
+                            const mark = () => ids.forEach((id, i) => markedRows.set(id, records[i]));
+
+                            const toggle = () => {
+                                if (isMarked()) {
+                                    ids.forEach((id) => markedRows.delete(id));
+                                    rows.forEach((row) => row.classList.remove("marked"));
                                 } else {
-                                    markedRows.set(id, order);
-                                    row.classList.add("marked");
+                                    mark();
+                                    rows.forEach((row) => row.classList.add("marked"));
                                 }
+                            };
+
+                            if (isMarked()) {
+                                mark();
+                                rows.forEach((row) => row.classList.add("marked"));
+                            }
+
+                            rows.forEach((row) => {
+                                row.classList.toggle("order-alt", index % 2 === 1);
+                                row.addEventListener("click", toggle);
+                                ordersTable.appendChild(row);
                             });
-
-                            // row.addEventListener("dblclick", function () {
-                            //     if (markedRows.has(id)) {
-                            //         markedRows.delete(id);
-                            //     }
-
-                            //     set(ref(db, `Deliveries/${id}`), null);
-                            //     set(ref(db, `PreviousOrders/${id}`), order);
-                                
-                            //     loadOrders();;
-                            // });
-
-                            if (markedRows.has(id)) row.classList.add("marked");
-
-                            row.innerHTML = `
-                                <td>${esc(order.name)}</td>
-                                <td>${esc(order.phone)}</td>
-                                <td>${esc(order.wrapping)}</td>
-                                <td>${esc((order.options || []).join(", "))}</td>
-                                <td>${esc(order.additions)}</td>
-                                <td>${esc(order.drinks)}</td>
-                                <td>${esc(order.address)}</td>
-                                <td><span style="color: red;font-weight: bold;">${esc(order.dishComments)}</span></td>
-                                <td>${esc(order.price || "N/A")}</td>
-                                <td>${esc(order.paymentMethod)}</td>
-                            `;
-                            ordersTable.appendChild(row);
                         });
                     } else {
                         ordersTable.innerHTML = "";

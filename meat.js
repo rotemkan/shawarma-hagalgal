@@ -71,7 +71,9 @@ export function setupMeatButton(db) {
         const next = { meat: chosen, prices: { ...menu.prices, [chosen]: values } };
         save.disabled = true;
         try {
-            await set(menuRef, next);
+            // Not the whole of config/menu: the meat on the spit is saved there too (spit.js)
+            await set(ref(db, `config/menu/prices/${chosen}`), values);
+            await set(ref(db, "config/menu/meat"), chosen);
             menu = next;
             showButton();
             dialog.close();
