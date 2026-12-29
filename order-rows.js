@@ -5,6 +5,18 @@ import { esc } from "./safe.js";
 
 const first = (list) => (list || [])[0] || "";
 
+// Anyone can send an order, so its shape is not guaranteed. A damaged one must not stop the whole screen from loading.
+const asText = (v) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+function safeOrder(order) {
+    const o = order && typeof order === "object" ? { ...order } : {};
+    for (const key of ["name", "phone", "address", "dishComments", "paymentMethod"]) o[key] = asText(o[key]);
+    for (const key of ["wrapping", "options", "additions", "drinks"]) o[key] = (Array.isArray(o[key]) ? o[key] : [o[key]]).map(asText);
+    for (const key of ["orderTime", "handledTime"]) if (!/^\d{1,2}:\d{1,2}:\d{1,2}$/.test(o[key])) delete o[key];
+    o.price = Number(o.price) || 0;
+    return o;
+}
+export const safeOrders = (data) => Object.fromEntries(Object.entries(data || {}).map(([id, order]) => [id, safeOrder(order)]));
+
 // entries = [[id, record], ...] -> [{ ids, records }, ...] in the same order
 export function groupOrders(entries) {
     const groups = new Map();

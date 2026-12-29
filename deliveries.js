@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
         import { getDatabase, get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
         import { requireAdminLogin } from "./auth.js";
         import { esc } from "./safe.js";
-        import { groupOrders, orderRows } from "./order-rows.js";
+        import { groupOrders, orderRows, safeOrders } from "./order-rows.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -67,7 +67,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
                 .then(snapshot => {
                     if (snapshot.exists()) {
                         ordersTable.innerHTML = "";
-                        const data = snapshot.val();
+                        const data = safeOrders(snapshot.val());
                         // One row per customer order, however many items it has
                         groupOrders(Object.entries(data)).forEach((group, index) => {
                             const { ids, records } = group;

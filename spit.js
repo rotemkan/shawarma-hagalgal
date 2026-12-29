@@ -1,7 +1,9 @@
 // The meat on the spit: how much is left (an estimate) and the "out of meat" button.
-// Saved in config/spit. The customer site listens to config/spit/out and stops selling dishes at once.
+// Saved in config/menu/spit (the database rules already let only the manager write under config/menu).
+// The customer site listens to config/menu/spit/out and stops selling dishes at once.
 // The estimate only warns. Nothing closes by itself.
 import { get, ref, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+import { safeOrders } from "./order-rows.js";
 
 const DISHES = [["pita", "בפיתה", "פיתה"], ["lafa", "בלאפה", "לאפה"], ["tortilla", "טורטיות", "זוג טורטיות"], ["tray", "חמגשית", "חמגשית"]];
 // Raw meat that each dish takes off the spit (grams, cooking loss and waste included), changed in the dialog.
@@ -26,14 +28,15 @@ export function estimate(spit, entries) {
 }
 
 export function setupSpit(db) {
-    const spitRef = ref(db, "config/spit"), dialog = $("spitDialog"), message = $("spitMessage");
+    if (!$("spit")) return { setOut() {}, async keepCleared() {} };   // an older copy of the page, right after an update
+    const spitRef = ref(db, "config/menu/spit"), dialog = $("spitDialog"), message = $("spitMessage");
     const number = (name) => Number(dialog.querySelector(`[name="${name}"]`).value);
     let spit = {};
 
     const loadSpit = async () => { spit = (await get(spitRef)).val() || {}; };
     async function loadOrders() {
         const all = await Promise.all(PLACES.map((place) => get(ref(db, place + "/"))));
-        return all.map((s) => Object.entries(s.val() || {}));
+        return all.map((s) => Object.entries(safeOrders(s.val())));
     }
 
     function show(entries) {
@@ -55,7 +58,7 @@ export function setupSpit(db) {
     async function refresh() {
         try {
             await loadSpit();
-            show(spit.kg ? (await loadOrders()).flat() : []);
+            show(spit.kg ? [...new Map((await loadOrders()).flat())] : []);
         } catch (error) {
             console.error("Error loading the meat status:", error);
             $("spit").dataset.level = "none";
@@ -66,7 +69,7 @@ export function setupSpit(db) {
 
     async function setOut(out) {
         try {
-            await set(ref(db, "config/spit/out"), out);
+            await set(ref(db, "config/menu/spit/out"), out);
         } catch (error) {
             console.error("Error saving the meat status:", error);
             alert("השמירה נכשלה, נסה שוב. האתר לא השתנה.");
@@ -123,9 +126,9 @@ export function setupSpit(db) {
         async keepCleared() {
             await loadSpit();
             if (!spit.kg) return;
-            const closed = Object.entries((await get(ref(db, "PreviousOrders/"))).val() || {}).filter(newSince(spit)).map(([, order]) => order);
+            const closed = Object.entries(safeOrders((await get(ref(db, "PreviousOrders/"))).val())).filter(newSince(spit)).map(([, order]) => order);
             const now = countDishes(closed), before = spit.cleared || {};
-            await set(ref(db, "config/spit/cleared"), Object.fromEntries(DISHES.map(([key]) => [key, now[key] + (before[key] || 0)])));
+            await set(ref(db, "config/menu/spit/cleared"), Object.fromEntries(DISHES.map(([key]) => [key, now[key] + (before[key] || 0)])));
         }
     };
 }

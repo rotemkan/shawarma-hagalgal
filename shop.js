@@ -5,7 +5,7 @@ import { esc } from "./safe.js";
 import { setupMeatButton } from "./meat.js";
 import { toppingsHtml } from "./order-toppings.js";
 import { showPrepCount } from "./prep-count.js";
-import { groupOrders, orderRows } from "./order-rows.js";
+import { groupOrders, orderRows, safeOrders } from "./order-rows.js";
 import { setupSpit } from "./spit.js";
 
 const firebaseConfig = {
@@ -188,7 +188,7 @@ function toggleShopStatus(changeStatus = false) {
                     set(ref(db, "config/is_shop_open"), !config.is_shop_open);
                     isShopOpen = !config.is_shop_open;
                     // "Out of meat" stays from the last time until someone turns it off
-                    if (isShopOpen && config.spit && config.spit.out && confirm("הבשר עדיין מסומן כנגמר. להחזיר את המנות לאתר?")) spit.setOut(false);
+                    if (isShopOpen && config.menu?.spit?.out && confirm("הבשר עדיין מסומן כנגמר. להחזיר את המנות לאתר?")) spit.setOut(false);
                 }
                 if(isShopOpen){
                     toggleButton.textContent = "הדוכן פתוח";
@@ -261,7 +261,7 @@ function loadOrders() {
             const saladsOut = Object.entries((outSnapshot && outSnapshot.val()) || {}).filter(([, isOut]) => isOut === true).map(([name]) => name);
             if (snapshot.exists()) {
                 ordersTable.innerHTML = "";
-                const data = snapshot.val();
+                const data = safeOrders(snapshot.val());
                 currentOrders = new Map(Object.entries(data));
                 var ordersToUpdateInInventory = [];
                 Object.entries(data).forEach(([id, order]) => {
@@ -352,7 +352,7 @@ function loadClosingDay() {
         .then(snapshot => {
             if (snapshot.exists()) {
                 previousOrdersTable.innerHTML = "";
-                const data = snapshot.val();
+                const data = safeOrders(snapshot.val());
                 let OverallIncome = 0;
                 let timedOrders = 0;
                 let shippingSet = new Set();
