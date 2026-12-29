@@ -6,6 +6,7 @@ import { setupMeatButton } from "./meat.js";
 import { toppingsHtml } from "./order-toppings.js";
 import { showPrepCount } from "./prep-count.js";
 import { groupOrders, orderRows } from "./order-rows.js";
+import { setupSpit } from "./spit.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyDloIOJSWp_5lVtoNBIE5XrdTJgbCpNGjo",
@@ -23,6 +24,7 @@ const db = getDatabase();
 // Nothing below runs until the manager has signed in (employees see a "no permission" message).
 await requireAdminLogin(app, { managerOnly: true });
 
+const spit = setupSpit(db);
 const markedRows = new Map();
 // The orders on screen, exactly as they came from the database (id -> order).
 let currentOrders = new Map();
@@ -168,6 +170,7 @@ function sendToDeliveries() {
 async function clearPreviousOrders(){
     var userResponse = confirm("שים לב! פעולה זו תמחק את כל ההזמנות השמורות. האם אתה בטוח?");
     if(userResponse){
+        await spit.keepCleared().catch((error) => console.error("Error keeping the meat count:", error));
         await set(ref(db, `PreviousOrders/`), null);
         loadClosingDay();
     }
@@ -184,6 +187,8 @@ function toggleShopStatus(changeStatus = false) {
                 if(changeStatus == true){
                     set(ref(db, "config/is_shop_open"), !config.is_shop_open);
                     isShopOpen = !config.is_shop_open;
+                    // "Out of meat" stays from the last time until someone turns it off
+                    if (isShopOpen && config.spit && config.spit.out && confirm("הבשר עדיין מסומן כנגמר. להחזיר את המנות לאתר?")) spit.setOut(false);
                 }
                 if(isShopOpen){
                     toggleButton.textContent = "הדוכן פתוח";

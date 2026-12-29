@@ -777,6 +777,29 @@
         .prep-group strong { font-size: 16px; color: var(--gold-1); }
         .prep-item.is-zero { opacity: 0.45; }
 
+        /* ===== Meat on the spit ===== */
+        .spit {
+            display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin: 0 0 18px; padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line-strong); border-radius: 18px;
+        }
+        .spit h3 { margin: 0; font-size: 18px; color: var(--gold-1); }
+        .spit-main { flex: 1 1 260px; min-width: 0; }
+        .spit-main p { margin: 0; font-size: 17px; font-weight: 600; }
+        .spit-bar { height: 10px; margin-top: 8px; overflow: hidden; background: rgba(255, 255, 255, 0.1); border-radius: 99px; }
+        .spit-bar span { display: block; height: 100%; background: var(--green); border-radius: 99px; transition: width 0.4s; }
+        .spit[data-level="none"] .spit-main p { font-weight: 500; color: var(--muted); }
+        .spit[data-level="low"] { background: rgba(255, 155, 74, 0.14); border-color: var(--orange); }
+        .spit[data-level="low"] .spit-bar span { background: var(--orange); }
+        .spit[data-level="stop"], .spit[data-level="out"] { background: rgba(255, 97, 112, 0.18); border: 2px solid var(--red); }
+        .spit[data-level="stop"] .spit-main p { font-size: 20px; }
+        .spit[data-level="stop"] .spit-bar span { background: var(--red); }
+        .spit[data-level="stop"] #spitOut { animation: spit-call 1.4s infinite; }
+        @keyframes spit-call { 50% { box-shadow: 0 0 0 8px rgba(255, 97, 112, 0.28); } }
+        .spit-kg input { flex: none; }
+        .spit-preview { min-height: 24px; margin: 12px 0; font-weight: 600; color: var(--gold-1); }
+        .spit-more summary { cursor: pointer; padding: 10px 0; color: var(--muted); }
+        .spit-more .meat-prices { margin-top: 6px; }
+
         /* ===== Order toppings ===== */
         #ordersTable .top-no { color: #ff8a94; }
         #ordersTable .top-hot { color: #ffb347; }
@@ -829,6 +852,16 @@
         <section class="prep" aria-label="להכנה עכשיו">
             <h3>להכנה עכשיו</h3>
             <div id="prepCount" class="prep-count"></div>
+        </section>
+
+        <section id="spit" class="spit" data-level="none" aria-label="הבשר על הגלגל">
+            <h3>הבשר</h3>
+            <div class="spit-main">
+                <p id="spitText" role="status">טוען...</p>
+                <div id="spitBar" class="spit-bar" hidden><span id="spitFill"></span></div>
+            </div>
+            <button id="spitEdit" type="button" class="btn">כמה בשר יש?</button>
+            <button id="spitOut" type="button" class="btn btn-danger">נגמר הבשר</button>
         </section>
 
         <div class="toolbar">
@@ -926,6 +959,29 @@
         <div class="meat-actions">
             <button id="meatSave" type="button" class="btn btn-success">שמירה ועדכון האתר</button>
             <button id="meatCancel" type="button" class="btn">ביטול</button>
+        </div>
+    </dialog>
+
+    <dialog id="spitDialog" class="meat-dialog" aria-labelledby="spitTitle">
+        <h3 id="spitTitle">כמה בשר יש על הגלגל?</h3>
+        <div class="meat-prices">
+            <label class="spit-kg">משקל הבשר עכשיו, לפני צלייה (ק״ג)<input type="number" name="kg" min="0.5" max="200" step="0.1" inputmode="decimal"></label>
+        </div>
+        <p id="spitPreview" class="spit-preview"></p>
+        <details class="spit-more">
+            <summary>כמה בשר נכנס למנה (גרם, אחרי צלייה)</summary>
+            <div class="meat-prices">
+                <label>פיתה<input type="number" name="pita" inputmode="numeric"></label>
+                <label>לאפה<input type="number" name="lafa" inputmode="numeric"></label>
+                <label>זוג טורטיות<input type="number" name="tortilla" inputmode="numeric"></label>
+                <label>חמגשית<input type="number" name="tray" inputmode="numeric"></label>
+                <label>כמה נשאר אחרי צלייה (%)<input type="number" name="yield" inputmode="numeric"></label>
+            </div>
+        </details>
+        <p id="spitMessage" class="meat-message" role="alert"></p>
+        <div class="meat-actions">
+            <button id="spitSave" type="button" class="btn btn-success">שמירה</button>
+            <button id="spitCancel" type="button" class="btn">ביטול</button>
         </div>
     </dialog>
 
